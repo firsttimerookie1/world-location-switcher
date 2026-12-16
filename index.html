@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>World Location Switcher</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f5f9;
+  color: #172033;
+}
+header {
+  background: #183b70;
+  color: white;
+  padding: 18px;
+  text-align: center;
+}
+main {
+  padding: 16px;
+  max-width: 850px;
+  margin: auto;
+}
+.panel {
+  background: white;
+  padding: 16px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+}
+select, button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 9px;
+  border-radius: 8px;
+  font-size: 16px;
+}
+select {
+  border: 1px solid #bbb;
+  background: white;
+}
+button {
+  border: none;
+  background: #2563eb;
+  color: white;
+  cursor: pointer;
+}
+#map {
+  height: 55vh;
+  min-height: 330px;
+  border-radius: 12px;
+}
+#location {
+  font-weight: bold;
+  color: #2563eb;
+}
+footer {
+  text-align: center;
+  padding: 15px;
+  color: #64748b;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>🌍 World Location Switcher</h2>
+<p>Choose a country and share your location!</p>
+</header>
+
+<main>
+
+<div class="panel">
+<h3>Choose your location</h3>
+
+<select id="country">
+<option value="">Select a country...</option>
+<option value="3.139,101.686,Malaysia">🇲🇾 Malaysia</option>
+<option value="35.676,139.650,Japan">🇯🇵 Japan</option>
+<option value="37.566,126.978,South Korea">🇰🇷 South Korea</option>
+<option value="39.904,116.407,China">🇨🇳 China</option>
+<option value="40.713,-74.006,United States">🇺🇸 United States</option>
+<option value="51.507,-0.128,United Kingdom">🇬🇧 United Kingdom</option>
+<option value="48.857,2.352,France">🇫🇷 France</option>
+<option value="52.520,13.405,Germany">🇩🇪 Germany</option>
+<option value="-33.869,151.209,Australia">🇦🇺 Australia</option>
+<option value="1.352,103.820,Singapore">🇸🇬 Singapore</option>
+<option value="13.756,100.502,Thailand">🇹🇭 Thailand</option>
+<option value="14.599,120.984,Philippines">🇵🇭 Philippines</option>
+<option value="21.028,105.834,Vietnam">🇻🇳 Vietnam</option>
+<option value="25.204,55.270,United Arab Emirates">🇦🇪 UAE</option>
+<option value="41.009,28.978,Turkey">🇹🇷 Turkey</option>
+<option value="-23.551,-46.633,Brazil">🇧🇷 Brazil</option>
+<option value="19.433,-99.133,Mexico">🇲🇽 Mexico</option>
+<option value="55.756,37.617,Russia">🇷🇺 Russia</option>
+<option value="28.614,77.209,India">🇮🇳 India</option>
+<option value="30.044,31.236,Egypt">🇪🇬 Egypt</option>
+</select>
+
+<p>Current displayed location:</p>
+<p id="location">Malaysia</p>
+
+<button id="share">🔗 Share My Location</button>
+</div>
+
+<div class="panel">
+<h3>🗺️ Interactive World Map</h3>
+<p>Tap anywhere on the map to move your location marker.</p>
+<div id="map"></div>
+</div>
+
+</main>
+
+<footer>
+World Location Switcher | Powered by OpenStreetMap
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+const map = L.map('map').setView([3.139, 101.686], 4);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+let marker = L.marker([3.139, 101.686]).addTo(map);
+
+let currentName = 'Malaysia';
+let lat = 3.139;
+let lon = 101.686;
+
+function updateLocation(latitude, longitude, name) {
+  lat = latitude;
+  lon = longitude;
+  currentName = name;
+
+  marker.setLatLng([lat, lon]);
+  marker.bindPopup('<b>' + currentName + '</b>').openPopup();
+
+  document.getElementById('location').textContent =
+    currentName + ' (' + lat.toFixed(4) + ', ' +
+    lon.toFixed(4) + ')';
+
+  map.setView([lat, lon], 6);
+
+  const url = new URL(window.location.href);
+  url.searchParams.set('lat', lat);
+  url.searchParams.set('lon', lon);
+  url.searchParams.set('name', currentName);
+  history.replaceState(null, '', url);
+}
+
+document.getElementById('country').addEventListener('change', function() {
+  if (!this.value) return;
+
+  const parts = this.value.split(',');
+  updateLocation(Number(parts[0]), Number(parts[1]), parts.slice(2).join(','));
+});
+
+map.on('click', function(e) {
+  updateLocation(e.latlng.lat, e.latlng.lng, 'Custom location');
+});
+
+document.getElementById('share').addEventListener('click', async function() {
+  const shareUrl = window.location.href;
+
+  try {
+    if (navigator.share) {
+      await navigator.share({
+        title: 'My World Location',
+        text: 'Look at my selected location!',
+        url: shareUrl
+      });
+    } else {
+      await navigator.clipboard.writeText(shareUrl);
+      alert('Location link copied! Share it with your friends.');
+    }
+  } catch (error) {
+    if (error.name !== 'AbortError') {
+      prompt('Copy this location link:', shareUrl);
+    }
+  }
+});
+
+const params = new URLSearchParams(window.location.search);
+const sharedLat = Number(params.get('lat'));
+const sharedLon = Number(params.get('lon'));
+const sharedName = params.get('name');
+
+if (
+  params.has('lat') && params.has('lon') &&
+  Number.isFinite(sharedLat) && Number.isFinite(sharedLon) &&
+  Math.abs(sharedLat) <= 90 && Math.abs(sharedLon) <= 180
+) {
+  updateLocation(sharedLat, sharedLon, sharedName || 'Shared location');
+} else {
+  updateLocation(3.139, 101.686, 'Malaysia');
+}
+</script>
+
+</body>
+</html>
+
+HTML
